@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DW Analytics Pro v3.1</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Space Grotesk',system-ui,sans-serif;background:#0a0d12;color:#e0e4ec;padding-bottom:36px;min-height:100vh;transition:background .6s ease}
+        :root{--primary:#e8a928;--primary-dim:rgba(232,169,40,.15);--primary-glow:rgba(232,169,40,.3);--card:#12171f;--card-hover:#181e28;--border:#222a36;--muted:#6b7a90;--success:#2dd4a0;--danger:#f45b69;--info:#5ba4f5;--radius:18px;--shadow:0 8px 32px rgba(0,0,0,.55)}
+        ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#2e3848;border-radius:10px}
+
+        /* BANNER */
+        .banner{background:linear-gradient(180deg,rgba(18,23,31,.95),rgba(10,13,18,.98));padding:18px 16px 12px;text-align:center;border-bottom:1px solid rgba(255,255,255,.03);position:sticky;top:0;z-index:50;backdrop-filter:blur(16px)}
+        .banner h1{font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--primary),#ffe066);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:1.5px}
+        .banner .sub{font-size:9px;color:var(--muted);letter-spacing:3px;display:block;margin-top:2px;text-transform:uppercase}
+
+        /* TABS */
+        .tabs{display:flex;gap:3px;background:#0f1319;margin:10px 14px;padding:4px;border-radius:14px;border:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+        .tabs::-webkit-scrollbar{display:none}
+        .tabs button{flex:1;min-width:60px;padding:9px 4px;background:transparent;border:none;color:var(--muted);font-size:10px;font-weight:700;border-radius:10px;cursor:pointer;transition:.25s;white-space:nowrap;font-family:inherit}
+        .tabs button.active{background:var(--primary);color:#0a0d12;box-shadow:0 4px 16px var(--primary-glow)}
+
+        /* PAGES */
+        .page{display:none;padding:0 14px;animation:fadeUp .3s ease}.page.active{display:block}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+        /* CARDS */
+        .card{background:var(--card);border-radius:var(--radius);padding:16px 14px;margin-bottom:14px;border:1px solid rgba(255,255,255,.03);box-shadow:var(--shadow);transition:border-color .3s}
+        .card:hover{border-color:rgba(255,255,255,.06)}
+        .card-title{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+
+        /* STATS */
+        .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+        .stat .label{font-size:10px;color:var(--muted);margin-bottom:2px}
+        .stat .value{font-size:18px;font-weight:800;letter-spacing:-.3px}
+        .v-gold{color:var(--primary)}.v-green{color:var(--success)}.v-red{color:var(--danger)}.v-info{color:var(--info)}
+
+        /* PROGRESS */
+        .prog-wrap{margin-top:10px}
+        .prog-head{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:3px}
+        .prog-track{height:7px;background:#1c2230;border-radius:20px;overflow:hidden}
+        .prog-fill{height:100%;border-radius:20px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+        .prog-fill.gold{background:linear-gradient(90deg,#c88a10,var(--primary),#ffe066)}
+        .prog-fill.red{background:linear-gradient(90deg,#c0392b,var(--danger),#ff8a8a)}
+        .prog-sub{font-size:10px;color:var(--muted);margin-top:3px}
+
+        /* INPUT */
+        .btn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+        .btn-color{aspect-ratio:1;border:none;border-radius:22px;font-weight:800;font-size:11px;color:#fff;cursor:pointer;transition:.15s;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 6px 16px rgba(0,0,0,.35);font-family:inherit}
+        .btn-color:active{transform:scale(.9)}
+        .btn-color.lil{background:linear-gradient(145deg,#5da0ff,#3a7ce8)}
+        .btn-color.orange{background:linear-gradient(145deg,#ffb94d,#e88a10)}
+        .btn-color.red{background:linear-gradient(145deg,#ff7b7b,#e83a3a)}
+        .btn-color.white{background:linear-gradient(145deg,#fff,#c8cdd6);color:#1a1f2a}
+        .btn-color.black{background:linear-gradient(145deg,#555b68,#2a2f3a);border:1px solid #444}
+        .btn-color.undo{background:#1c2230;border:1px dashed #3a4555}
+
+        .profit-input{display:flex;align-items:center;background:rgba(0,0,0,.35);border-radius:14px;padding:0 12px;margin-bottom:12px;border:1px solid var(--border);transition:border-color .2s}
+        .profit-input:focus-within{border-color:var(--primary)}
+        .profit-input span{font-weight:700;color:var(--muted);padding-right:8px}
+        .profit-input input{flex:1;background:transparent;border:none;padding:13px 0;color:#fff;font-size:16px;font-weight:700;outline:none;font-family:inherit}
+
+        .btn-action{width:100%;padding:13px;border:none;border-radius:14px;font-weight:700;font-size:13px;cursor:pointer;transition:.2s;margin-top:6px;font-family:inherit}
+        .btn-action:active{transform:scale(.97)}
+        .btn-primary{background:var(--primary);color:#0a0d12}
+        .btn-secondary{background:#1c2230;color:#e0e4ec;border:1px solid var(--border)}
+        .btn-danger{background:rgba(244,91,105,.08);color:var(--danger);border:1px solid rgba(244,91,105,.3)}
+        .btn-outline{background:transparent;border:1px solid var(--success);color:var(--success);padding:4px 12px;border-radius:8px;font-weight:700;cursor:pointer;font-size:10px;font-family:inherit}
+
+        /* HISTORY */
+        .history-list{max-height:420px;overflow-y:auto}
+        .h-item{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;background:rgba(255,255,255,.015);border-radius:10px;margin-bottom:5px;border:1px solid rgba(255,255,255,.02);transition:background .2s}
+        .h-item:hover{background:rgba(255,255,255,.035)}
+        .h-left{display:flex;align-items:center;gap:8px}
+        .h-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+        .h-name{font-weight:700;font-size:12px}
+        .h-time{font-size:10px;color:var(--muted)}
+        .h-profit{font-weight:700;font-size:12px}
+        .h-profit.pos{color:var(--success)}.h-profit.neg{color:var(--danger)}
+
+        /* DAILY SUMMARY */
+        .day-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:rgba(255,255,255,.015);border-radius:10px;margin-bottom:5px}
+        .day-date{font-weight:700;font-size:12px}
+        .day-sesi{font-size:10px;color:var(--muted)}
+        .day-pl{font-weight:700;font-size:12px}
+
+        /* ANALYTICS */
+        .freq-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+        .freq-label{width:72px;font-size:11px;font-weight:600}
+        .freq-track{flex:1;height:8px;background:#1c2230;border-radius:8px;overflow:hidden}
+        .freq-fill{height:100%;border-radius:8px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+        .freq-pct{width:38px;text-align:right;font-size:11px;font-weight:700}
+        .freq-pl{width:90px;text-align:right;font-size:10px;font-weight:600}
+
+        .heatmap-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:10px 0}
+        .heat-cell{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:#151c26;transition:.2s;line-height:1.2}
+        .heat-cell .heat-time{font-size:7px;color:var(--muted);font-weight:600}
+
+        .trans-box{background:rgba(0,0,0,.2);border-radius:10px;padding:10px;margin-top:6px;margin-bottom:6px}
+        .trans-from{font-weight:700;font-size:12px;margin-bottom:4px}
+        .trans-row{display:flex;gap:6px;flex-wrap:wrap}
+        .trans-badge{background:#1c2230;padding:3px 8px;border-radius:16px;font-size:10px;font-weight:600;border:1px solid var(--border)}
+
+        .gap-row{display:flex;justify-content:space-between;padding:4px 0;font-size:12px;border-bottom:1px solid rgba(255,255,255,.03)}
+        .gap-row:last-child{border:none}
+
+        /* FORM */
+        .form-group{margin-bottom:12px}
+        .form-group label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px;font-weight:600}
+        .form-group input{width:100%;padding:13px;background:rgba(0,0,0,.35);border:1px solid var(--border);border-radius:12px;color:#fff;font-size:14px;font-weight:600;outline:none;font-family:inherit;transition:border-color .2s}
+        .form-group input:focus{border-color:var(--primary)}
+
+        /* AI */
+        .ai-box{background:linear-gradient(145deg,#151c26,#12171f);border-radius:14px;padding:14px;border-left:3px solid var(--primary)}
+        .ai-status{font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px}
+        .ai-text{font-size:12px;color:var(--muted);line-height:1.6;margin-top:4px}
+        .ai-detail{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.5}
+
+        /* ACHIEVEMENTS */
+        .ach-grid{display:flex;flex-wrap:wrap;gap:8px}
+        .ach-badge{background:#1c2230;padding:5px 12px;border-radius:20px;font-size:11px;border:1px solid var(--border);transition:.2s}
+        .ach-badge.unlocked{border-color:var(--primary);background:var(--primary-dim)}
+        .ach-badge.locked{opacity:.4}
+
+        /* SESSION COUNTER */
+        .session-badge{display:inline-flex;align-items:center;gap:4px;background:var(--primary-dim);color:var(--primary);padding:3px 10px;border-radius:20px;font-size:10px;font-weight:700}
+
+        /* TOAST */
+        .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:#151c26;border:1px solid var(--primary);padding:12px 22px;border-radius:40px;font-weight:600;font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,.7);z-index:999;opacity:0;pointer-events:none;transition:all .35s cubic-bezier(.4,0,.2,1);font-family:inherit}
+        .toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+        .toast.success{border-color:var(--success);color:var(--success)}
+        .toast.danger{border-color:var(--danger);color:var(--danger)}
+        .toast.info{border-color:var(--info);color:var(--info)}
+
+        /* CONFETTI */
+        .confetti-piece{position:fixed;width:8px;height:8px;z-index:1000;pointer-events:none;animation:confettiFall 2.5s ease-out forwards}
+        @keyframes confettiFall{0%{opacity:1;transform:translateY(0) rotate(0deg)}100%{opacity:0;transform:translateY(100vh) rotate(720deg)}}
+
+        /* PULSE */
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+        .pulse{animation:pulse 1.5s ease infinite}
+
+        /* RESPONSIVE */
+        @media(max-width:380px){.grid-3{grid-template-columns:1fr 1fr}.btn-color{font-size:10px;border-radius:16px}.stat .value{font-size:16px}.freq-label{width:60px;font-size:10px}.freq-pl{width:75px}}
+    </style>
+</head>
+<body>
+
+<div class="banner">
+    <h1>DW Analytics Pro</h1>
+    <span class="sub">v3.1 &middot; AI Finance Manager</span>
+</div>
+
+<div class="tabs" id="tabHeader">
+    <button class="active" data-tab="dashboard">DASHBOARD</button>
+    <button data-tab="input">INPUT</button>
+    <button data-tab="history">RIWAYAT</button>
+    <button data-tab="analytics">ANALISIS</button>
+    <button data-tab="settings">SETUP</button>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- ======== DASHBOARD ======== -->
+<div id="page-dashboard" class="page active">
+    <div class="card">
+        <div class="card-title">
+            <span>SALDO & PERFORMANCE</span>
+            <span class="session-badge" id="sessionCount">0 SESI</span>
+        </div>
+        <div class="grid-2">
+            <div class="stat"><div class="label">Modal</div><div class="value" id="dModal">Rp 0</div></div>
+            <div class="stat"><div class="label">Saldo</div><div class="value v-gold" id="dSaldo">Rp 0</div></div>
+        </div>
+        <div class="grid-3" style="margin-top:10px">
+            <div class="stat"><div class="label">Profit/Loss</div><div class="value" id="dProfit">Rp 0</div></div>
+            <div class="stat"><div class="label">ROI</div><div class="value v-gold" id="dROI">0%</div></div>
+            <div class="stat"><div class="label">Win Rate</div><div class="value v-info" id="dWinRate">0%</div></div>
+        </div>
+        <div class="grid-2" style="margin-top:10px">
+            <div class="stat"><div class="label">Max Drawdown</div><div class="value v-red" id="dDrawdown">0%</div></div>
+            <div class="stat"><div class="label">Avg Profit/Sesi</div><div class="value" id="dAvgProfit">Rp 0</div></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">GRAFIK SALDO</div>
+        <div style="height:170px"><canvas id="balanceChart"></canvas></div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">TARGET & STOP LOSS</div>
+        <div class="prog-wrap">
+            <div class="prog-head"><span>Target Harian</span><span id="targetPct">0%</span></div>
+            <div class="prog-track"><div class="prog-fill gold" id="targetBar" style="width:0%"></div></div>
+            <div class="prog-sub" id="targetLabel">Rp 0 / Rp 0</div>
+        </div>
+        <div class="prog-wrap">
+            <div class="prog-head"><span>Stop Loss</span><span id="slPct">0%</span></div>
+            <div class="prog-track"><div class="prog-fill red" id="slBar" style="width:0%"></div></div>
+            <div class="prog-sub" id="slLabel">Rp 0 / Rp 0</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">RINGKASAN HARI INI</div>
+        <div id="dailySummary"><p style="color:var(--muted);font-size:12px;text-align:center;padding:10px 0">Belum ada sesi hari ini</p></div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">PRESTASI</div>
+        <div id="achievements" class="ach-grid"></div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">AI INSIGHTS</div>
+        <div id="aiBox" class="ai-box">
+            <div class="ai-status">NORMAL</div>
+            <div class="ai-text">Sistem siap. Masukkan data untuk analisis mendalam.</div>
+        </div>
+    </div>
+</div>
+
+<!-- ======== INPUT ======== -->
+<div id="page-input" class="page">
+    <div class="card">
+        <div class="card-title">NOMINAL PROFIT / LOSS</div>
+        <div class="profit-input">
+            <span>Rp</span>
+            <input type="number" id="profitVal" placeholder="0" step="1000">
+        </div>
+        <div class="card-title">PILIH WARNA</div>
+        <div class="btn-grid">
+            <button class="btn-color lil" data-color="Lil Blue">LIL BLUE</button>
+            <button class="btn-color orange" data-color="Big Orange">BIG ORANGE</button>
+            <button class="btn-color red" data-color="Huge Red">HUGE RED</button>
+            <button class="btn-color white" data-color="White">WHITE</button>
+            <button class="btn-color black" data-color="Black">BLACK</button>
+            <button class="btn-color undo" data-color="UNDO">UNDO</button>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title">AKSI CEPAT</div>
+        <button class="btn-action btn-secondary" id="btnDouble">DUPLIKAT TERAKHIR</button>
+        <button class="btn-action btn-danger" id="btnReset">RESET SEMUA DATA</button>
+    </div>
+</div>
+
+<!-- ======== RIWAYAT ======== -->
+<div id="page-history" class="page">
+    <div class="card">
+        <div class="card-title">
+            <span>RIWAYAT TRANSAKSI</span>
+            <div style="display:flex;gap:4px">
+                <button class="btn-outline" id="exportCSV">CSV</button>
+                <button class="btn-outline" id="exportExcel">XLSX</button>
+            </div>
+        </div>
+        <div id="historyList" class="history-list"><p style="text-align:center;color:var(--muted);padding:28px 0;font-size:13px">Belum ada data</p></div>
+    </div>
+</div>
+
+<!-- ======== ANALISIS ======== -->
+<div id="page-analytics" class="page">
+    <div class="card">
+        <div class="card-title">FREKUENSI & P/L PER WARNA</div>
+        <div id="freqContainer"></div>
+    </div>
+    <div class="card">
+        <div class="card-title">STREAK WARNA</div>
+        <div class="grid-3">
+            <div class="stat"><div class="label">Sekarang</div><div class="value v-gold" id="curStreak">0</div></div>
+            <div class="stat"><div class="label">Terpanjang</div><div class="value v-gold" id="longStreak">0</div></div>
+            <div class="stat"><div class="label">Rata-rata</div><div class="value" id="avgStreak">0</div></div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-title">HEATMAP (25 TERAKHIR)</div>
+        <div class="heatmap-grid" id="heatmapGrid"></div>
+    </div>
+    <div class="card">
+        <div class="card-title">ANALISIS TRANSISI</div>
+        <div id="transitionContainer"><p style="color:var(--muted);font-size:12px">Minimal 5 data untuk analisis.</p></div>
+    </div>
+    <div class="card">
+        <div class="card-title">JARAK KEMUNCULAN (GAP)</div>
+        <div id="gapContainer"><p style="color:var(--muted);font-size:12px">Belum cukup data.</p></div>
+    </div>
+    <div class="card">
+        <div class="card-title">DISTRIBUSI WAKTU</div>
+        <div style="height:130px"><canvas id="timeChart"></canvas></div>
+    </div>
+</div>
+
+<!-- ======== SETTINGS ======== -->
+<div id="page-settings" class="page">
+    <div class="card">
+        <div class="card-title">KONFIGURASI</div>
+        <div class="form-group"><label>Modal Awal (IDR)</label><input type="number" id="inputModal" value="10000000"></div>
+        <div class="form-group"><label>Target Profit Harian (IDR)</label><input type="number" id="inputTarget" value="1000000"></div>
+        <div class="form-group"><label>Limit Stop Loss Harian (IDR)</label><input type="number" id="inputSL" value="500000"></div>
+        <button class="btn-action btn-primary" id="saveSettings">SIMPAN PENGATURAN</button>
+    </div>
+    <div class="card">
+        <div class="card-title">MANAJEMEN DATA</div>
+        <button class="btn-action btn-secondary" id="btnBackup">DOWNLOAD BACKUP (JSON)</button>
+        <button class="btn-action btn-secondary" id="btnRestore">RESTORE DARI FILE</button>
+        <input type="file" id="restoreFile" accept=".json" style="display:none">
+    </div>
+</div>
+
+<script>
+// ============================================================
+//  KONSTANTA & STATE
+// ============================================================
+const COLORS = ['Lil Blue','Big Orange','Huge Red','White','Black'];
+const COLOR_HEX = {'Lil Blue':'#5da0ff','Big Orange':'#e88a10','Huge Red':'#f45b69','White':'#e0e4ec','Black':'#6b7a90'};
+const COLOR_SHORT = {'Lil Blue':'LB','Big Orange':'BO','Huge Red':'HR','White':'W','Black':'B'};
+const COLOR_BG = {'Lil Blue':'rgba(93,160,255,.12)','Big Orange':'rgba(232,138,16,.12)','Huge Red':'rgba(244,91,105,.12)','White':'rgba(224,228,236,.1)','Black':'rgba(107,122,144,.15)'};
+
+/* Achievement definitions */
+const ACH_DEFS = [
+    {id:'sesi5',    icon:'5',    label:'5 Sesi Pertama',      check: h => h.length >= 5},
+    {id:'sesi25',   icon:'25',   label:'25 Sesi',              check: h => h.length >= 25},
+    {id:'sesi50',   icon:'50',   label:'50 Sesi',              check: h => h.length >= 50},
+    {id:'sesi100',  icon:'100',  label:'100 Sesi',             check: h => h.length >= 100},
+    {id:'sesi500',  icon:'500',  label:'500 Sesi',             check: h => h.length >= 500},
+    {id:'win3',     icon:'W3',   label:'3 Win Beruntun',       check: h => hasConsecutiveWins(h,3)},
+    {id:'win5',     icon:'W5',   label:'5 Win Beruntun',       check: h => hasConsecutiveWins(h,5)},
+    {id:'win10',    icon:'W10',  label:'10 Win Beruntun',      check: h => hasConsecutiveWins(h,10)},
+    {id:'target1',  icon:'T',    label:'Target Tercapai',      check: (h,s) => getStats(h,s).profit >= s.target},
+    {id:'roi10',    icon:'10%',  label:'ROI +10%',             check: (h,s) => getStats(h,s).roi >= 10},
+    {id:'roi50',    icon:'50%',  label:'ROI +50%',             check: (h,s) => getStats(h,s).roi >= 50},
+    {id:'roi100',   icon:'100%', label:'ROI +100%',            check: (h,s) => getStats(h,s).roi >= 100},
+    {id:'div5',     icon:'D5',   label:'5 Warna Dalam 10',     check: h => lastNUniqueColors(h,10) >= 5},
+    {id:'recovery', icon:'R',    label:'Recovery dari SL',     check: (h,s) => hasRecovery(h,s)},
+    {id:'day10',    icon:'D10',  label:'10 Hari Trading',      check: h => uniqueDays(h) >= 10},
+];
+
+let history = JSON.parse(localStorage.getItem('dw_hist_v31')) || [];
+let settings = JSON.parse(localStorage.getItem('dw_set_v31')) || {modal:10000000, target:1000000, stopLoss:500000};
+let unlockedAch = JSON.parse(localStorage.getItem('dw_ach_v31')) || [];
+let balanceChart = null, timeChart = null;
+let toastTimer = null;
+let lastToastKey = '';
+let targetCelebrated = false;
+let slCelebrated = false;
+
+// ============================================================
+//  HELPER
+// ============================================================
+function fmt(n){ return 'Rp ' + Math.abs(n).toLocaleString('id-ID'); }
+function sign(n){ return n >= 0 ? '+' : '-'; }
+function getStats(h, s){
+    h = h || history; s = s || settings;
+    let profit = h.reduce((a,e) => a + (e.profit||0), 0);
+    let saldo = s.modal + profit;
+    let peak = s.modal, run = s.modal, maxDD = 0;
+    h.forEach(e => { run += (e.profit||0); if(run > peak) peak = run; let dd = peak > 0 ? (peak-run)/peak*100 : 0; if(dd > maxDD) maxDD = dd; });
+    let wins = h.filter(e => e.profit > 0).length;
+    let avg = h.length ? profit / h.length : 0;
+    return {profit, saldo, roi: s.modal ? (profit/s.modal)*100 : 0, drawdown: maxDD, winRate: h.length ? wins/h.length*100 : 0, avg, wins, total: h.length};
+}
+function hasConsecutiveWins(h, n){
+    let c = 0;
+    for(let i = h.length-1; i >= 0; i--){ if(h[i].profit > 0) c++; else break; }
+    return c >= n;
+}
+function lastNUniqueColors(h, n){
+    return new Set(h.slice(-n).map(e=>e.color)).size;
+}
+function uniqueDays(h){
+    return new Set(h.map(e => new Date(e.timestamp).toDateString())).size;
+}
+function hasRecovery(h, s){
+    let run = s.modal, hitSL = false;
+    for(let e of h){ run += e.profit; if(run <= s.modal - s.stopLoss) hitSL = true; if(hitSL && run >= s.modal) return true; }
+    return false;
+}
+function todayKey(){ return new Date().toDateString(); }
+
+// ============================================================
+//  CORE
+// ============================================================
+function addEntry(color, profit){
+    if(color === 'UNDO'){
+        if(!history.length) return showToast('Tidak ada data untuk di-undo','info');
+        history.pop();
+        targetCelebrated = false; slCelebrated = false;
+        saveAll(); renderAll(); showToast('Data terakhir dihapus','info'); return;
+    }
+    history.push({color, profit: parseFloat(profit)||0, timestamp: Date.now()});
+    saveAll(); renderAll(); checkAchievements();
+    const stats = getStats();
+    /* Toast target/SL hanya sekali per kondisi */
+    if(stats.profit >= settings.target && !targetCelebrated){
+        targetCelebrated = true; showToast('Target harian tercapai!','success'); launchConfetti();
+    } else if(stats.profit <= -settings.stopLoss && !slCelebrated){
+        slCelebrated = true; showToast('Stop Loss tercapai. Berhenti!','danger');
+    }
+}
+
+function saveAll(){
+    localStorage.setItem('dw_hist_v31', JSON.stringify(history));
+    localStorage.setItem('dw_set_v31', JSON.stringify(settings));
+    localStorage.setItem('dw_ach_v31', JSON.stringify(unlockedAch));
+}
+
+// ============================================================
+//  RENDER UTAMA
+// ============================================================
+function renderAll(){
+    const st = getStats();
+    /* Body warna */
+    if(st.profit >= settings.target) document.body.style.background = '#081a0e';
+    else if(st.profit <= -settings.stopLoss) document.body.style.background = '#1a0808';
+    else document.body.style.background = '#0a0d12';
+
+    /* Reset flag jika kondisi sudah tidak terpenuhi */
+    if(st.profit < settings.target) targetCelebrated = false;
+    if(st.profit > -settings.stopLoss) slCelebrated = false;
+
+    renderDashboard(st);
+    renderHistory();
+    renderDailySummary();
+    renderAnalytics(st);
+    renderChart(st);
+    renderTimeChart();
+    renderAI(st);
+    renderHeatmap();
+    renderTransitions();
+    renderGaps();
+    renderAchievements(st);
+}
+
+// ---- DASHBOARD ----
+function renderDashboard(st){
+    document.getElementById('dModal').textContent = fmt(settings.modal);
+    document.getElementById('dSaldo').textContent = fmt(st.saldo);
+    const pEl = document.getElementById('dProfit');
+    pEl.textContent = sign(st.profit) + fmt(st.profit);
+    pEl.className = 'value ' + (st.profit >= 0 ? 'v-green' : 'v-red');
+    document.getElementById('dROI').textContent = (st.roi >= 0 ? '+' : '') + st.roi.toFixed(1) + '%';
+    document.getElementById('dWinRate').textContent = st.winRate.toFixed(0) + '%';
+    document.getElementById('dDrawdown').textContent = st.drawdown.toFixed(1) + '%';
+    const aEl = document.getElementById('dAvgProfit');
+    aEl.textContent = sign(st.avg) + fmt(st.avg);
+    aEl.className = 'value ' + (st.avg >= 0 ? 'v-green' : 'v-red');
+    document.getElementById('sessionCount').textContent = st.total + ' SESI';
+
+    /* Target bar */
+    const tPct = Math.min(100, Math.max(0, st.profit / settings.target * 100));
+    document.getElementById('targetPct').textContent = tPct.toFixed(0) + '%';
+    document.getElementById('targetBar').style.width = tPct + '%';
+    document.getElementById('targetLabel').textContent = fmt(Math.max(0,st.profit)) + ' / ' + fmt(settings.target);
+
+    /* SL bar */
+    const loss = Math.abs(Math.min(0, st.profit));
+    const sPct = Math.min(100, Math.max(0, loss / settings.stopLoss * 100));
+    document.getElementById('slPct').textContent = sPct.toFixed(0) + '%';
+    document.getElementById('slBar').style.width = sPct + '%';
+    document.getElementById('slLabel').textContent = fmt(loss) + ' / ' + fmt(settings.stopLoss);
+}
+
+// ---- DAILY SUMMARY ----
+function renderDailySummary(){
+    const el = document.getElementById('dailySummary');
+    const today = todayKey();
+    const todayEntries = history.filter(h => new Date(h.timestamp).toDateString() === today);
+    if(!todayEntries.length){ el.innerHTML = '<p style="color:var(--muted);font-size:12px;text-align:center;padding:10px 0">Belum ada sesi hari ini</p>'; return; }
+    const pl = todayEntries.reduce((a,e) => a + e.profit, 0);
+    const wins = todayEntries.filter(e => e.profit > 0).length;
+    el.innerHTML = `
+        <div class="day-row">
+            <div><span class="day-date">Hari Ini</span> <span class="day-sesi">${todayEntries.length} sesi</span></div>
+            <div class="day-pl" style="color:${pl>=0?'var(--success)':'var(--danger)'}">${sign(pl)}${fmt(pl)}</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+            <span style="font-size:10px;color:var(--success)">${wins}W</span>
+            <span style="font-size:10px;color:var(--danger)">${todayEntries.length-wins}L</span>
+            <span style="font-size:10px;color:var(--muted)">WR ${todayEntries.length?(wins/todayEntries.length*100).toFixed(0):0}%</span>
+        </div>`;
+}
+
+// ---- HISTORY ----
+function renderHistory(){
+    const c = document.getElementById('historyList');
+    if(!history.length){ c.innerHTML = '<p style="text-align:center;color:var(--muted);padding:28px 0;font-size:13px">Belum ada data</p>'; return; }
+    let html = '';
+    [...history].reverse().slice(0,80).forEach((h,i) => {
+        const t = new Date(h.timestamp).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+        const d = new Date(h.timestamp).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+        const cls = h.profit >= 0 ? 'pos' : 'neg';
+        html += `<div class="h-item"><div class="h-left"><div class="h-dot" style="background:${COLOR_HEX[h.color]}"></div><div><div class="h-name">${h.color}</div><div class="h-time">${d} ${t}</div></div></div><div class="h-profit ${cls}">${sign(h.profit)}${fmt(h.profit)}</div></div>`;
+    });
+    c.innerHTML = html;
+}
+
+// ---- ANALYTICS ----
+function renderAnalytics(st){
+    const total = history.length || 1;
+    const freq = {}; const plPerColor = {};
+    COLORS.forEach(c => { freq[c]=0; plPerColor[c]=0; });
+    history.forEach(h => { freq[h.color]=(freq[h.color]||0)+1; plPerColor[h.color]=(plPerColor[h.color]||0)+(h.profit||0); });
+
+    let html = '';
+    COLORS.forEach(c => {
+        const pct = freq[c]/total*100;
+        const pl = plPerColor[c];
+        html += `<div class="freq-row"><div class="freq-label" style="color:${COLOR_HEX[c]}">${c}</div><div class="freq-track"><div class="freq-fill" style="width:${pct}%;background:${COLOR_HEX[c]}"></div></div><div class="freq-pct">${pct.toFixed(0)}%</div><div class="freq-pl" style="color:${pl>=0?'var(--success)':'var(--danger)'}">${pl>=0?'+':''}${fmt(pl)}</div></div>`;
+    });
+    document.getElementById('freqContainer').innerHTML = html;
+
+    /* Streak */
+    let cur=0, longest=0, streaks=[];
+    if(history.length){
+        let cnt=1;
+        for(let i=1;i<history.length;i++){
+            if(history[i].color===history[i-1].color) cnt++;
+            else{ streaks.push(cnt); cnt=1; }
+        }
+        streaks.push(cnt); cur=cnt; longest=Math.max(...streaks);
+    }
+    document.getElementById('curStreak').textContent = cur;
+    document.getElementById('longStreak').textContent = longest;
+    document.getElementById('avgStreak').textContent = streaks.length ? (streaks.reduce((a,b)=>a+b,0)/streaks.length).toFixed(1) : '0';
+}
+
+// ---- CHART ----
+function renderChart(st){
+    const ctx = document.getElementById('balanceChart').getContext('2d');
+    const data = [settings.modal];
+    let cur = settings.modal;
+    history.slice(-30).forEach(h => { cur += h.profit; data.push(cur); });
+    if(balanceChart) balanceChart.destroy();
+    balanceChart = new Chart(ctx, {
+        type:'line',
+        data:{labels:data.map((_,i)=>i), datasets:[{data, borderColor:'#e8a928', borderWidth:2.5, tension:.35, fill:true, backgroundColor:'rgba(232,169,40,.06)', pointRadius:0, pointHoverRadius:4, pointHoverBackgroundColor:'#e8a928'}]},
+        options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{backgroundColor:'#151c26', titleColor:'#e0e4ec', bodyColor:'#e8a928', borderColor:'#222a36', borderWidth:1, cornerRadius:10, padding:10, callbacks:{label:ctx=>'Rp '+ctx.raw.toLocaleString('id-ID')}}}, scales:{x:{display:false}, y:{grid:{color:'rgba(255,255,255,.025)'}, ticks:{color:'#6b7a90', font:{size:9}, callback:v=>'Rp '+Math.round(v/1000)+'k'}}}}
+    });
+}
+
+// ---- TIME CHART ----
+function renderTimeChart(){
+    const ctx = document.getElementById('timeChart').getContext('2d');
+    const hours = Array(24).fill(0);
+    history.forEach(h => hours[new Date(h.timestamp).getHours()]++);
+    if(timeChart) timeChart.destroy();
+    timeChart = new Chart(ctx, {
+        type:'bar',
+        data:{labels:Array.from({length:24},(_,i)=>i+':00'), datasets:[{data:hours, backgroundColor:'rgba(232,169,40,.35)', borderColor:'#e8a928', borderWidth:1, borderRadius:3}]},
+        options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}, ticks:{color:'#6b7a90', font:{size:7}, maxTicksLimit:12}}, y:{grid:{color:'rgba(255,255,255,.025)'}, ticks:{color:'#6b7a90', font:{size:8}, stepSize:1}}}}
+    });
+}
+
+// ---- AI ----
+function renderAI(st){
+    const box = document.getElementById('aiBox');
+    let status='NORMAL', text='Performa stabil. Lanjutkan dengan disiplin.', detail='';
+
+    if(st.total < 5){
+        text = 'Data masih sangat sedikit. Kumpulkan minimal 5 sesi untuk analisis yang bermakna.';
+    } else if(st.profit >= settings.target){
+        status = 'TARGET TERCAPAI'; text = 'Selamat! Target harian tercapai. Disarankan berhenti dan nikmati hasilnya.';
+    } else if(st.profit <= -settings.stopLoss){
+        status = 'STOP LOSS'; text = 'Stop Loss tercapai. WAJIB berhenti trading hari ini. Evaluasi strategi besok.';
+    } else if(st.drawdown > 25){
+        status = 'HIGH DRAWDOWN'; text = 'Drawdown melebihi 25%. Pertimbangkan untuk mengurangi ukuran posisi atau istirahat.';
+    } else if(st.profit <= -settings.stopLoss * 0.7){
+        status = 'WASPADA'; text = 'Mendekati Stop Loss (' + (Math.abs(st.profit)/settings.stopLoss*100).toFixed(0) + '%). Kendalikan emosi, jangan chasing loss.';
+    } else if(st.total >= 10){
+        /* Analisis lebih dalam */
+        const freq = {}; COLORS.forEach(c=>freq[c]=0);
+        history.forEach(h=>freq[h.color]=(freq[h.color]||0)+1);
+        const sorted = Object.entries(freq).sort((a,b)=>b[1]-a[1]);
+        const dominant = sorted[0];
+        const rarest = sorted[sorted.length-1];
+        const dominance = dominant[1]/st.total*100;
+
+        text = `Warna terbanyak: ${dominant[0]} (${dominance.toFixed(0)}%). `;
+        if(dominance > 40) text += `Distribusi tidak merata. Perhatikan pola warna yang jarang muncul.`;
+        else text += `Distribusi cukup berimbang.`;
+
+        /* Cek transisi terakhir */
+        if(history.length >= 3){
+            const last3 = history.slice(-3).map(h=>h.color);
+            if(last3[0]===last3[1] && last3[1]===last3[2]){
+                text += ` 3x ${last3[0]} berturut-turut — kemungkinan break pattern meningkat.`;
+            }
+        }
+
+        detail = `Warna paling jarang: ${rarest[0]} (${rarest[1]}x). WR: ${st.winRate.toFixed(0)}%. Avg: ${sign(st.avg)}${fmt(st.avg)}/sesi.`;
+    }
+
+    const pulseClass = (status.includes('STOP') || status.includes('WASPADA') || status.includes('HIGH')) ? ' pulse' : '';
+    box.innerHTML = `<div class="ai-status${pulseClass}">${status}</div><div class="ai-text">${text}</div>${detail ? '<div class="ai-detail">'+detail+'</div>' : ''}`;
+}
+
+// ---- HEATMAP ----
+function renderHeatmap(){
+    const grid = document.getElementById('heatmapGrid');
+    const recent = history.slice(-25);
+    let cells = '';
+    for(let i = 0; i < 25; i++){
+        const h = recent[i];
+        if(h){
+            const t = new Date(h.timestamp).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+            cells += `<div class="heat-cell" style="background:${COLOR_BG[h.color]};color:${COLOR_HEX[h.color]};border:1px solid ${COLOR_HEX[h.color]}30">${COLOR_SHORT[h.color]}<span class="heat-time">${t}</span></div>`;
+        } else {
+            cells += `<div class="heat-cell">·</div>`;
+        }
+    }
+    grid.innerHTML = cells;
+}
+
+// ---- TRANSISI ----
+function renderTransitions(){
+    const c = document.getElementById('transitionContainer');
+    if(history.length < 5){ c.innerHTML = '<p style="color:var(--muted);font-size:12px">Minimal 5 data untuk analisis.</p>'; return; }
+    const trans = {};
+    for(let i=1;i<history.length;i++){
+        const p=history[i-1].color, cur=history[i].color;
+        if(!trans[p]) trans[p]={};
+        trans[p][cur]=(trans[p][cur]||0)+1;
+    }
+    let html = '';
+    for(const [from, tos] of Object.entries(trans)){
+        const total = Object.values(tos).reduce((a,b)=>a+b,0);
+        const entries = Object.entries(tos).sort((a,b)=>b[1]-a[1]);
+        html += `<div class="trans-box"><div class="trans-from" style="color:${COLOR_HEX[from]}">${from}</div><div class="trans-row">`;
+        entries.forEach(([to,cnt]) => {
+            const pct = (cnt/total*100).toFixed(0);
+            html += `<span class="trans-badge" style="border-color:${COLOR_HEX[to]}40;color:${COLOR_HEX[to]}">${to} ${pct}%</span>`;
+        });
+        html += '</div></div>';
+    }
+    c.innerHTML = html;
+}
+
+// ---- GAP ----
+function renderGaps(){
+    const c = document.getElementById('gapContainer');
+    const gaps = {}; COLORS.forEach(co => gaps[co]=[]);
+    const lastIdx = {};
+    history.forEach((h,i) => {
+        if(lastIdx[h.color] !== undefined) gaps[h.color].push(i - lastIdx[h.color]);
+        lastIdx[h.color] = i;
+    });
+    let html = '';
+    for(const [color, arr] of Object.entries(gaps)){
+        if(!arr.length) continue;
+        const avg = arr.reduce((a,b)=>a+b,0)/arr.length;
+        const max = Math.max(...arr);
+        const last = arr[arr.length-1];
+        html += `<div class="gap-row"><span style="color:${COLOR_HEX[color]};font-weight:700">${color}</span><span style="color:var(--muted)">avg <strong style="color:#e0e4ec">${avg.toFixed(1)}</strong> &middot; max ${max} &middot; terakhir ${last}</span></div>`;
+    }
+    c.innerHTML = html || '<p style="color:var(--muted);font-size:12px">Belum cukup data.</p>';
+}
+
+// ---- ACHIEVEMENTS ----
+function checkAchievements(){
+    let newUnlocks = false;
+    ACH_DEFS.forEach(a => {
+        if(!unlockedAch.includes(a.id) && a.check(history, settings)){
+            unlockedAch.push(a.id);
+            newUnlocks = true;
+            showToast('Prestasi baru: ' + a.label, 'success');
+        }
+    });
+    if(newUnlocks) saveAll();
+}
+function renderAchievements(st){
+    const c = document.getElementById('achievements');
+    c.innerHTML = ACH_DEFS.map(a => {
+        const unlocked = unlockedAch.includes(a.id);
+        return `<span class="ach-badge ${unlocked?'unlocked':'locked'}">${a.icon} ${a.label}</span>`;
+    }).join('');
+}
+
+// ---- TOAST ----
+function showToast(msg, type){
+    if(msg === lastToastKey) return;
+    lastToastKey = msg;
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast show ' + (type||'');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.classList.remove('show'); lastToastKey = ''; }, 4000);
+}
+
+// ---- CONFETTI ----
+function launchConfetti(){
+    const colors = ['#e8a928','#ffe066','#2dd4a0','#5da0ff','#f45b69','#fff'];
+    for(let i=0;i<60;i++){
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random()*100 + 'vw';
+        el.style.top = '-10px';
+        el.style.background = colors[Math.floor(Math.random()*colors.length)];
+        el.style.borderRadius = Math.random() > .5 ? '50%' : '2px';
+        el.style.width = (4 + Math.random()*8) + 'px';
+        el.style.height = (4 + Math.random()*8) + 'px';
+        el.style.animationDuration = (2 + Math.random()*2) + 's';
+        el.style.animationDelay = Math.random()*.8 + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 5000);
+    }
+}
+
+// ============================================================
+//  EVENT LISTENERS
+// ============================================================
+
+/* Tombol warna */
+document.querySelectorAll('[data-color]').forEach(btn => {
+    btn.addEventListener('click', function(){
+        const color = this.dataset.color;
+        const profit = parseFloat(document.getElementById('profitVal').value) || 0;
+        addEntry(color, profit);
+        if(color !== 'UNDO') document.getElementById('profitVal').value = '';
+    });
+});
+
+/* Duplikat terakhir */
+document.getElementById('btnDouble').addEventListener('click', () => {
+    if(!history.length) return showToast('Tidak ada data','info');
+    const last = history[history.length-1];
+    addEntry(last.color, last.profit);
+});
+
+/* Reset */
+document.getElementById('btnReset').addEventListener('click', () => {
+    if(!confirm('Hapus semua riwayat dan reset?')) return;
+    history = []; unlockedAch = []; targetCelebrated = false; slCelebrated = false;
+    saveAll(); renderAll(); showToast('Semua data direset','danger');
+});
+
+/* Settings */
+document.getElementById('saveSettings').addEventListener('click', () => {
+    settings.modal = parseFloat(document.getElementById('inputModal').value) || 0;
+    settings.target = parseFloat(document.getElementById('inputTarget').value) || 0;
+    settings.stopLoss = parseFloat(document.getElementById('inputSL').value) || 0;
+    targetCelebrated = false; slCelebrated = false;
+    saveAll(); renderAll(); showToast('Pengaturan disimpan','success');
+});
+
+/* Export CSV */
+document.getElementById('exportCSV').addEventListener('click', () => {
+    if(!history.length) return showToast('Tidak ada data','info');
+    let csv = 'Timestamp,Warna,Profit\n';
+    history.forEach(h => csv += `"${new Date(h.timestamp).toLocaleString()}","${h.color}",${h.profit}\n`);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+    a.download = `DW_Export_${Date.now()}.csv`; a.click();
+});
+
+/* Export XLSX */
+document.getElementById('exportExcel').addEventListener('click', () => {
+    if(!history.length) return showToast('Tidak ada data','info');
+    const ws = XLSX.utils.json_to_sheet(history.map(h => ({Timestamp:new Date(h.timestamp).toLocaleString(), Warna:h.color, Profit:h.profit})));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Riwayat');
+    XLSX.writeFile(wb, `DW_Export_${Date.now()}.xlsx`);
+});
+
+/* Backup */
+document.getElementById('btnBackup').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({history,settings,unlockedAch},null,2)],{type:'application/json'}));
+    a.download = `DW_Backup_${Date.now()}.json`; a.click();
+});
+
+/* Restore */
+document.getElementById('btnRestore').addEventListener('click', () => document.getElementById('restoreFile').click());
+document.getElementById('restoreFile').addEventListener('change', function(){
+    const file = this.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e){
+        try {
+            const d = JSON.parse(e.target.result);
+            if(d.history){ history=d.history; settings=d.settings||settings; unlockedAch=d.unlockedAch||[]; saveAll(); renderAll(); showToast('Restore berhasil','success'); }
+            else alert('File tidak valid');
+        } catch(err){ alert('Gagal: '+err.message); }
+    };
+    reader.readAsText(file); this.value='';
+});
+
+/* Tab navigation */
+document.querySelectorAll('#tabHeader button').forEach(btn => {
+    btn.addEventListener('click', function(){
+        document.querySelectorAll('#tabHeader button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        this.classList.add('active');
+        document.getElementById('page-'+this.dataset.tab).classList.add('active');
+        /* Re-render chart saat tab aktif (fix canvas size) */
+        requestAnimationFrame(() => {
+            if(this.dataset.tab==='dashboard'){ renderChart(getStats()); renderTimeChart(); }
+            if(this.dataset.tab==='analytics'){ renderHeatmap(); renderTransitions(); renderGaps(); }
+        });
+    });
+});
+
+/* Keyboard: Enter untuk submit profit */
+document.getElementById('profitVal').addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && history.length){
+        const last = history[history.length-1];
+        addEntry(last.color, parseFloat(this.value)||0);
+        this.value = '';
+    }
+});
+
+// ============================================================
+//  INIT
+// ============================================================
+document.getElementById('inputModal').value = settings.modal;
+document.getElementById('inputTarget').value = settings.target;
+document.getElementById('inputSL').value = settings.stopLoss;
+renderAll();
+
+/* Sync antar tab (jika buka di 2 tab) */
+window.addEventListener('storage', e => {
+    if(e.key === 'dw_hist_v31' || e.key === 'dw_set_v31'){
+        history = JSON.parse(localStorage.getItem('dw_hist_v31')) || [];
+        settings = JSON.parse(localStorage.getItem('dw_set_v31')) || settings;
+        renderAll();
+    }
+});
+</script>
+</body>
+  </html>
